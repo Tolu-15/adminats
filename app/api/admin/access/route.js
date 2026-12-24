@@ -149,6 +149,30 @@ export async function PATCH(request) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 }); }
 
   try {
+    if (body.action === 'update_role') {
+      if (!body.role_id || !String(body.name || '').trim() || !validPermissionPairs(body.permissions || [])) {
+        return NextResponse.json({ error: 'Role name and valid permissions are required.' }, { status: 400 });
+      }
+      const { data: role, error: roleError } = await supabaseAdmin.from('ats_roles').select('id,is_system').eq('id', body.role_id).single();
+      if (roleError || !role) return NextResponse.json({ error: 'Role not found.' }, { status: 404 });
+      const update = { description: String(body.description || '').trim(), updated_at: new Date().toISOString() };
+      if (!role.is_system) update.name = String(body.name).trim();
+      const { error: updateError } = await supabaseAdmin.from('ats_roles').update(update).eq('id', body.role_id);
+      if (updateError) throw updateError;
+      const { error: clearError } = await supabaseAdmin.from('ats_role_permissions').delete().eq('role_id', body.role_id);
+      if (clearError) throw clearError;
+      const { data: available, error: availableError } = await supabaseAdmin.from('ats_permissions').select('id,module_key,action_key');
+      if (availableError) throw availableError;
+      const rows = available.filter(permission => body.permissions.some(item => item.module_key === permission.module_key && item.action_key === permission.action_key))
+        .map(permission => ({ role_id: body.role_id, permission_id: permission.id }));
+      if (rows.length) {
+        const { error: insertError } = await supabaseAdmin.from('ats_role_permissions').insert(rows);
+        if (insertError) throw insertError;
+      }
+      await logAdminAction({ action: 'ROLE_UPDATED', entityType: 'ats_role', entityId: body.role_id, actor, details: { name: update.name || 'Full Access', permission_count: rows.length } });
+      return NextResponse.json({ success: true });
+    }
+
     if (body.action === 'assign_role') {
       if (!body.user_id || !body.role_id) return NextResponse.json({ error: 'User and role are required.' }, { status: 400 });
       if (body.user_id === actor.id) return NextResponse.json({ error: 'You cannot change your own role.' }, { status: 400 });

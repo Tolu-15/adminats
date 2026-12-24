@@ -108,7 +108,7 @@ export default function Sidebar({ onNavigate }) {
         {(allowed('audit_logs') || allowed('trash') || allowed('user_management')) && <>
           <div className="sidebar-section-label">System & Security</div>
           <nav className="sidebar-nav">
-            {allowed('user_management') && <NavItem href="/admin/access" icon={<UsersIcon />} label="User Management" active={pathname.startsWith('/admin/access')} onClick={handleNavClick} />}
+            {access?.superadmin && <NavItem href="/admin/access" icon={<UsersIcon />} label="User Management" active={pathname.startsWith('/admin/access')} onClick={handleNavClick} />}
             {allowed('audit_logs') && <NavItem href="/admin/audit" icon={<AuditIcon />} label="Audit Logs" active={pathname === '/admin/audit'} onClick={handleNavClick} />}
             {allowed('trash') && <NavItem href="/admin/trash" icon={<TrashIcon />} label="Trash / Recovery" active={pathname === '/admin/trash'} onClick={handleNavClick} />}
           </nav>

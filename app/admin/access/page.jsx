@@ -13,6 +13,7 @@ export default function AccessManagementPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [createdCredentials, setCreatedCredentials] = useState(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState('users');
   const [email, setEmail] = useState('');
@@ -103,9 +104,10 @@ export default function AccessManagementPage() {
     event.preventDefault();
     setSaving(true); setError(''); setNotice('');
     try {
-      await api('/api/admin/access', { method: 'POST', body: JSON.stringify({ action: 'create_user', email, full_name: fullName, role_id: inviteRole }) });
+      const result = await api('/api/admin/access', { method: 'POST', body: JSON.stringify({ action: 'create_user', email, full_name: fullName, role_id: inviteRole }) });
       setEmail(''); setFullName('');
-      setNotice('Invitation sent. The user must accept the email invitation to sign in.');
+      setCreatedCredentials({ email: result.user.email, password: result.temporary_password });
+      setNotice('Staff account created. Copy the temporary password and share it securely with the staff member.');
       await load();
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
@@ -187,6 +189,13 @@ export default function AccessManagementPage() {
           </div>
           {error && <div className="card" role="alert" style={{ borderLeft: '4px solid #dc2626', marginBottom: 16, color: '#991b1b' }}>{error}</div>}
           {notice && <div className="card" role="status" style={{ borderLeft: '4px solid #059669', marginBottom: 16, color: '#065f46' }}>{notice}</div>}
+          {createdCredentials && <div className="card" style={{ borderLeft: '4px solid #059669', marginBottom: 16 }}>
+            <strong>Temporary sign-in details</strong>
+            <p className="text-sm" style={{ marginTop: 8 }}>Email: {createdCredentials.email}</p>
+            <p className="text-sm">Temporary password: <code>{createdCredentials.password}</code></p>
+            <button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 10 }} onClick={() => navigator.clipboard.writeText(`Email: ${createdCredentials.email}\nPassword: ${createdCredentials.password}`)}>Copy credentials</button>
+            <button type="button" className="btn btn-outline btn-sm" style={{ marginTop: 10, marginLeft: 8 }} onClick={() => setCreatedCredentials(null)}>Dismiss</button>
+          </div>}
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
             {[['users','Users'],['roles','Roles & Permissions']].map(([key,label]) => <button key={key} className={`btn btn-sm ${tab === key ? 'btn-primary' : 'btn-outline'}`} onClick={() => setTab(key)}>{label}</button>)}
@@ -194,12 +203,12 @@ export default function AccessManagementPage() {
 
           {tab === 'users' && <>
             <section className="card" style={{ marginBottom: 20 }}>
-              <h2 style={{ fontSize: '1.05rem', marginBottom: 14, color: 'var(--navy)' }}>Invite a user</h2>
+              <h2 style={{ fontSize: '1.05rem', marginBottom: 14, color: 'var(--navy)' }}>Create staff account</h2>
               <form onSubmit={inviteUser} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 12, alignItems: 'end' }}>
                 <label className="text-sm">Full name<input className="input" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Staff member name" required /></label>
                 <label className="text-sm">Email address<input className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" required /></label>
                 <label className="text-sm">Role<select className="input" value={inviteRole} onChange={e => setInviteRole(e.target.value)} required><option value="">Select role</option>{data.roles.map(role => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>
-                <button className="btn btn-primary" disabled={saving || !inviteRole}>{saving ? 'Sending…' : 'Send invitation'}</button>
+                <button className="btn btn-primary" disabled={saving || !inviteRole}>{saving ? 'Creating…' : 'Create account'}</button>
               </form>
             </section>
 

@@ -16,6 +16,25 @@ const NavItem = ({ href, icon, label, active, onClick }) => (
 export default function Sidebar({ onNavigate }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [access, setAccess] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    async function loadAccess() {
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        if (!token) return;
+        const response = await fetch('/api/admin/permissions', { headers: { Authorization: `Bearer ${token}` } });
+        const result = await response.json();
+        if (mounted && response.ok) setAccess(result);
+      } catch (error) { console.error('Could not load navigation permissions:', error); }
+    }
+    loadAccess();
+    return () => { mounted = false; };
+  }, []);
+
+  const allowed = (moduleKey, actionKey = 'view') => access?.superadmin || access?.permissions?.includes(`${moduleKey}:${actionKey}`);
   const menuButtonRef = useRef(null);
   useEffect(() => {
     if (!mobileOpen) return;
@@ -71,52 +90,29 @@ export default function Sidebar({ onNavigate }) {
           <button type="button" className="mobile-close-btn" onClick={() => { closeMobile(); menuButtonRef.current?.focus(); }} aria-label="Close navigation">Close</button>
         </div>
 
-        <div className="sidebar-section-label">Main</div>
-        <nav className="sidebar-nav">
-          <NavItem
-            href="/admin"
-            icon={<DashboardIcon />}
-            label="Dashboard"
-            active={pathname === '/admin'}
-            onClick={handleNavClick}
-          />
-          <NavItem
-            href="/admin/search"
-            icon={<SearchIcon />}
-            label="Search Students"
-            active={pathname === '/admin/search'}
-            onClick={handleNavClick}
-          />
-        </nav>
+        {(allowed('dashboard') || allowed('students')) && <>
+          <div className="sidebar-section-label">Main</div>
+          <nav className="sidebar-nav">
+            {allowed('dashboard') && <NavItem href="/admin" icon={<DashboardIcon />} label="Dashboard" active={pathname === '/admin'} onClick={handleNavClick} />}
+            {allowed('students') && <NavItem href="/admin/search" icon={<SearchIcon />} label="Search Students" active={pathname === '/admin/search'} onClick={handleNavClick} />}
+          </nav>
+        </>}
 
-        <div className="sidebar-section-label">Batches</div>
-        <nav className="sidebar-nav">
-          <NavItem
-            href="/admin"
-            icon={<BatchIcon />}
-            label="All Batches"
-            active={false}
-            onClick={handleNavClick}
-          />
-        </nav>
+        {allowed('batches') && <>
+          <div className="sidebar-section-label">Batches</div>
+          <nav className="sidebar-nav">
+            <NavItem href="/admin" icon={<BatchIcon />} label="All Batches" active={false} onClick={handleNavClick} />
+          </nav>
+        </>}
 
-        <div className="sidebar-section-label">System & Security</div>
-        <nav className="sidebar-nav">
-          <NavItem
-            href="/admin/audit"
-            icon={<AuditIcon />}
-            label="Audit Logs"
-            active={pathname === '/admin/audit'}
-            onClick={handleNavClick}
-          />
-          <NavItem
-            href="/admin/trash"
-            icon={<TrashIcon />}
-            label="Trash / Recovery"
-            active={pathname === '/admin/trash'}
-            onClick={handleNavClick}
-          />
-        </nav>
+        {(allowed('audit_logs') || allowed('trash') || allowed('user_management')) && <>
+          <div className="sidebar-section-label">System & Security</div>
+          <nav className="sidebar-nav">
+            {allowed('user_management') && <NavItem href="/admin/access" icon={<UsersIcon />} label="User Management" active={pathname.startsWith('/admin/access')} onClick={handleNavClick} />}
+            {allowed('audit_logs') && <NavItem href="/admin/audit" icon={<AuditIcon />} label="Audit Logs" active={pathname === '/admin/audit'} onClick={handleNavClick} />}
+            {allowed('trash') && <NavItem href="/admin/trash" icon={<TrashIcon />} label="Trash / Recovery" active={pathname === '/admin/trash'} onClick={handleNavClick} />}
+          </nav>
+        </>}
 
         <div style={{ flex: 1 }} />
 
@@ -134,6 +130,9 @@ export default function Sidebar({ onNavigate }) {
 }
 
 /* ── Inline SVG icons ── */
+function UsersIcon() {
+  return <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18"><path d="M7 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm6.5-.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM1.5 16a5.5 5.5 0 0 1 11 0v1h-11v-1Zm12.5 1v-1a6.8 6.8 0 0 0-1.2-3.9A4.5 4.5 0 0 1 18.5 16v1H14Z" /></svg>;
+}
 function DashboardIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="currentColor" width="18" height="18">

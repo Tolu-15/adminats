@@ -10,12 +10,12 @@ test('Server-side role resolution', async (t) => {
   });
 
   await t.test('admin and superadmin may write', () => {
-    assert.equal(canWrite({ user_metadata: { role: 'admin' } }), true);
+    assert.equal(canWrite({ app_metadata: { role: 'admin' } }), true);
     assert.equal(canWrite({ app_metadata: { role: 'superadmin' } }), true);
   });
 
   await t.test('viewer role and viewer@ats.com cannot write', () => {
-    assert.equal(canWrite({ user_metadata: { role: 'viewer' } }), false);
+    assert.equal(canWrite({ app_metadata: { role: 'viewer' } }), false);
     assert.equal(canWrite({ email: 'viewer@ats.com', user_metadata: { role: 'admin' } }), false);
   });
 
@@ -23,7 +23,7 @@ test('Server-side role resolution', async (t) => {
     assert.equal(canWrite({ app_metadata: { role: 'viewer' }, user_metadata: { role: 'admin' } }), false);
   });
 
-  await t.test('unknown roles cannot write', () => {
-    assert.equal(canWrite({ user_metadata: { role: 'editor' } }), false);
+  await t.test('user-editable metadata cannot grant admin access', () => {\n    assert.equal(canWrite({ user_metadata: { role: 'admin' } }), false);\n  });\n\n  await t.test('unknown roles cannot write', () => {
+    assert.equal(canWrite({ app_metadata: { role: 'editor' } }), false);
   });
 });

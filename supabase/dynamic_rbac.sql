@@ -69,11 +69,11 @@ create index if not exists ats_user_departments_department_idx on public.ats_use
 -- Seed the actual ATS module/action catalogue. Role names remain entirely user-defined.
 insert into public.ats_permissions(module_key, action_key, label) values
 ('dashboard','view','View dashboard'),
-('students','view','View students'), ('students','create','Create students'), ('students','edit','Edit students'), ('students','delete','Delete students'), ('students','export','Export students'),
-('batches','view','View batches'), ('batches','create','Create batches'), ('batches','edit','Edit batches'), ('batches','delete','Delete batches'), ('batches','manage','Manage batch registrations'),
-('membership','view','View Membership records'), ('membership','edit','Edit Membership records'), ('membership','export','Export Membership records'),
-('mit','view','View MIT records'), ('mit','edit','Edit MIT records'), ('mit','export','Export MIT records'),
-('proclaimers','view','View Proclaimers records'), ('proclaimers','edit','Edit Proclaimers records'), ('proclaimers','export','Export Proclaimers records'),
+('students','view','View students'), ('students','create','Create students'), ('students','edit','Edit students'), ('students','delete','Delete students'), ('students','approve','Approve student records'), ('students','export','Export students'),
+('batches','view','View batches'), ('batches','create','Create batches'), ('batches','edit','Edit batches'), ('batches','delete','Delete batches'), ('batches','approve','Approve batch operations'), ('batches','manage','Manage batch registrations'),
+('membership','view','View Membership records'), ('membership','edit','Edit Membership records'), ('membership','approve','Approve Membership records'), ('membership','export','Export Membership records'),
+('mit','view','View MIT records'), ('mit','edit','Edit MIT records'), ('mit','approve','Approve MIT records'), ('mit','export','Export MIT records'),
+('proclaimers','view','View Proclaimers records'), ('proclaimers','edit','Edit Proclaimers records'), ('proclaimers','approve','Approve Proclaimers records'), ('proclaimers','export','Export Proclaimers records'),
 ('reports','view','View reports'), ('reports','export','Export reports'),
 ('audit_logs','view','View audit logs'),
 ('trash','view','View trash'), ('trash','manage','Restore or permanently delete records'),

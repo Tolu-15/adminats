@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { supabase } from '../../../lib/supabaseClient';
 import { useAdminGuard } from '../../../lib/useAdminGuard';
 import Sidebar from '../../../components/Sidebar';
@@ -10,7 +9,6 @@ const ACTION_ORDER = ['view', 'create', 'edit', 'delete', 'approve', 'export', '
 
 export default function AccessManagementPage() {
   const session = useAdminGuard();
-  const router = useRouter();
   const [data, setData] = useState({ users: [], roles: [], permissions: [], rolePermissions: [] });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -66,7 +64,8 @@ export default function AccessManagementPage() {
   }
 
   useEffect(() => {
-    if (session) load();
+    if (session?.role === 'superadmin') load();
+    else if (session) { setLoading(false); setError('Only the Super Admin can access user and role management.'); }
   }, [session]);
 
   function togglePermission(moduleKey, actionKey) {
@@ -171,6 +170,8 @@ export default function AccessManagementPage() {
   if (session === undefined || loading) {
     return <div className="admin-shell"><Sidebar /><div className="admin-main"><div className="admin-content"><p className="muted">Loading access management…</p></div></div></div>;
   }
+
+  if (session && session.role !== 'superadmin') return <div className="admin-shell"><Sidebar /><main className="admin-main"><div className="admin-content"><div className="card" role="alert">Only the Super Admin can access this section.</div></div></main></div>;
 
   return (
     <div className="admin-shell">

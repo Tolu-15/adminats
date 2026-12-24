@@ -176,11 +176,12 @@ export async function PATCH(request) {
     if (body.action === 'assign_role') {
       if (!body.user_id || !body.role_id) return NextResponse.json({ error: 'User and role are required.' }, { status: 400 });
       if (body.user_id === actor.id) return NextResponse.json({ error: 'You cannot change your own role.' }, { status: 400 });
-      const [{ error: removeError }, { error: addError }] = await Promise.all([
-        supabaseAdmin.from('ats_user_roles').delete().eq('user_id', body.user_id),
-        supabaseAdmin.from('ats_user_roles').insert({ user_id: body.user_id, role_id: body.role_id, assigned_by: actor.id }),
-      ]);
-      if (removeError || addError) throw removeError || addError;
+      const { data: targetRole, error: targetRoleError } = await supabaseAdmin.from('ats_roles').select('id').eq('id', body.role_id).maybeSingle();
+      if (targetRoleError || !targetRole) throw targetRoleError || new Error('Role not found.');
+      const { error: addError } = await supabaseAdmin.from('ats_user_roles').upsert({ user_id: body.user_id, role_id: body.role_id, assigned_by: actor.id });
+      if (addError) throw addError;
+      const { error: removeError } = await supabaseAdmin.from('ats_user_roles').delete().eq('user_id', body.user_id).neq('role_id', body.role_id);
+      if (removeError) throw removeError;
       await logAdminAction({ action: 'USER_ROLE_CHANGED', entityType: 'auth_user', entityId: body.user_id, actor, details: { role_id: body.role_id } });
       return NextResponse.json({ success: true });
     }

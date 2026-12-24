@@ -104,7 +104,7 @@ npm start
 ## 4. Security Architecture & Controls
 
 - **Edge Middleware (`middleware.js`)**: Evaluates incoming requests to `/admin/*` at the edge; unauthenticated sessions are immediately redirected to `/admin/login?next=...` before any admin assets are served.
-- **Role Enforcement**: Roles come from `lib/roles.js` (`app_metadata.role`, falling back to `user_metadata.role`; default `'viewer'`). Only `admin` and `superadmin` may call mutating API routes (`POST`/`PATCH`/`DELETE`); viewers receive `403`. The UI guard (`useAdminGuard`) uses the same helper.
+- **Role Enforcement**: Legacy platform roles are read only from trusted `app_metadata` (never user-editable `user_metadata`). Dynamic roles and module/action permissions are stored in `ats_roles`, `ats_permissions`, and their assignment tables. `requireAdmin` validates account status and evaluates the permission required by each API route; the Super Admin bypasses module restrictions. Individual deny overrides take precedence over role grants.
 - **Atomic Multi-Step Writes**: Registration operations use transactional Postgres functions to prevent partial failure orphans.
 - **Server-Side Validation**: All incoming biodata is strictly validated via `lib/validators.js` (email RFC format, E.164 phone formats, and maximum field length constraints).
 - **PostgREST Injection Protection**: User search queries are sanitized before being interpolated into PostgREST `.or()` filters.

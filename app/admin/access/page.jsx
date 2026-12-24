@@ -64,8 +64,7 @@ export default function AccessManagementPage() {
   }
 
   useEffect(() => {
-    if (session?.role === 'superadmin') load();
-    else if (session) { setLoading(false); setError('Only the Super Admin can access user and role management.'); }
+    if (session) load();
   }, [session]);
 
   function togglePermission(moduleKey, actionKey) {
@@ -171,7 +170,7 @@ export default function AccessManagementPage() {
     return <div className="admin-shell"><Sidebar /><div className="admin-main"><div className="admin-content"><p className="muted">Loading access management…</p></div></div></div>;
   }
 
-  if (session && session.role !== 'superadmin') return <div className="admin-shell"><Sidebar /><main className="admin-main"><div className="admin-content"><div className="card" role="alert">Only the Super Admin can access this section.</div></div></main></div>;
+  
 
   return (
     <div className="admin-shell">

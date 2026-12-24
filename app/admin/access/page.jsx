@@ -90,7 +90,7 @@ export default function AccessManagementPage() {
     setSaving(true); setError(''); setNotice('');
     try {
       if (editingRole) {
-        await api('/api/admin/access/roles', { method: 'PATCH', body: JSON.stringify({ role_id: editingRole.id, name: roleName, description: roleDescription, permissions: selectedPermissions.map(key => { const [module_key, action_key] = key.split(':'); return { module_key, action_key }; }) }) });
+        await api('/api/admin/access', { method: 'PATCH', body: JSON.stringify({ action: 'update_role', role_id: editingRole.id, name: roleName, description: roleDescription, permissions: selectedPermissions.map(key => { const [module_key, action_key] = key.split(':'); return { module_key, action_key }; }) }) });
       } else {
         await api('/api/admin/access', { method: 'POST', body: JSON.stringify({ action: 'create_role', name: roleName, description: roleDescription, permissions: selectedPermissions.map(key => { const [module_key, action_key] = key.split(':'); return { module_key, action_key }; }) }) });
       }

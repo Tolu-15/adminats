@@ -54,6 +54,11 @@ All SQL migrations are idempotent and can be executed via the **Supabase SQL Edi
    - Creates the `audit_logs` table and RLS policies.
    - Adds `deleted_at` soft-delete timestamp columns to `students` and `batches` with indexing.
 
+5. **`supabase/dynamic_rbac.sql`**
+   - Creates custom ATS roles, module/action permissions, user role assignments, individual allow/deny overrides, account activation status, and department assignment tables.
+   - Seeds a generic `Full Access` compatibility role for existing `app_metadata.role = admin` accounts. No staff positions are hardcoded.
+   - Restricts direct access to these tables to the service role; API routes enforce access decisions server-side.
+
 ---
 
 ### Scheduled jobs (GitHub Actions)
@@ -104,7 +109,7 @@ npm start
 ## 4. Security Architecture & Controls
 
 - **Edge Middleware (`middleware.js`)**: Evaluates incoming requests to `/admin/*` at the edge; unauthenticated sessions are immediately redirected to `/admin/login?next=...` before any admin assets are served.
-- **Role Enforcement**: Roles come from `lib/roles.js` (`app_metadata.role`, falling back to `user_metadata.role`; default `'viewer'`). Only `admin` and `superadmin` may call mutating API routes (`POST`/`PATCH`/`DELETE`); viewers receive `403`. The UI guard (`useAdminGuard`) uses the same helper.
+- **Role Enforcement**: Legacy platform roles are read only from trusted `app_metadata` (never user-editable `user_metadata`). Dynamic roles and module/action permissions are stored in `ats_roles`, `ats_permissions`, and their assignment tables. `requireAdmin` validates account status and evaluates the permission required by each API route; the Super Admin bypasses module restrictions. Individual deny overrides take precedence over role grants.
 - **Atomic Multi-Step Writes**: Registration operations use transactional Postgres functions to prevent partial failure orphans.
 - **Server-Side Validation**: All incoming biodata is strictly validated via `lib/validators.js` (email RFC format, E.164 phone formats, and maximum field length constraints).
 - **PostgREST Injection Protection**: User search queries are sanitized before being interpolated into PostgREST `.or()` filters.
@@ -120,7 +125,9 @@ npm start
 1. Connect the Git repository to **Vercel**.
 2. Configure the environment variables from the table above in **Project Settings → Environment Variables**.
 3. Set `NEXT_PUBLIC_BASE_URL` to your production domain.
-4. Deploy the main branch.
+4. Apply `supabase/dynamic_rbac.sql` in the Supabase SQL Editor before deploying the RBAC code.
+5. Verify the existing Super Admin has `app_metadata.role = superadmin` in Supabase Auth. Never assign this through user-editable metadata.
+6. Deploy the reviewed RBAC branch or merge it into `main` after testing.
 
 
 ## Duplicate review, bulk grading, and preserved retakes

@@ -13,6 +13,8 @@ const LEGACY_ADMIN_NAVIGATION = [
   'reports:view',
   'audit_logs:view',
   'trash:view',
+  'user_management:view',
+  'user_management:manage',
 ];
 
 export async function GET(request) {

@@ -2,13 +2,19 @@ import { NextResponse } from 'next/server';
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin';
 import { requireAdmin } from '../../../../lib/requireAdmin';
 import { getUserRole } from '../../../../lib/roles';
+import { userHasPermission } from '../../../../lib/permissions';
 import { logAdminAction } from '../../../../lib/auditLog';
 
-async function requireSuperAdmin(request) {
+async function requireAccessManager(request, action = 'manage') {
   const user = await requireAdmin(request);
   if (!user) return { response: NextResponse.json({ error: 'Unauthorized or insufficient access.' }, { status: 403 }) };
   if (getUserRole(user) !== 'superadmin') {
-    return { response: NextResponse.json({ error: 'Only the Super Admin can manage users and roles.' }, { status: 403 }) };
+    try {
+      const allowed = await userHasPermission(user, 'user_management', action);
+      if (!allowed) return { response: NextResponse.json({ error: 'You do not have permission to manage ATS users and roles.' }, { status: 403 }) };
+    } catch {
+      return { response: NextResponse.json({ error: 'Unable to verify user-management permissions.' }, { status: 403 }) };
+    }
   }
   return { user };
 }
@@ -20,7 +26,7 @@ function validPermissionPairs(value) {
 }
 
 export async function GET(request) {
-  const auth = await requireSuperAdmin(request);
+  const auth = await requireAccessManager(request, 'view');
   if (auth.response) return auth.response;
 
   try {
@@ -73,7 +79,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const auth = await requireSuperAdmin(request);
+  const auth = await requireAccessManager(request, 'manage');
   if (auth.response) return auth.response;
   const actor = auth.user;
   let body;

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { randomBytes } from 'node:crypto';
 import { supabaseAdmin } from '../../../../lib/supabaseAdmin';
 import { requireAdmin } from '../../../../lib/requireAdmin';
 import { getUserRole } from '../../../../lib/roles';
@@ -116,12 +117,19 @@ export async function POST(request) {
       const { data: role, error: roleError } = await supabaseAdmin.from('ats_roles').select('id').eq('id', roleId).single();
       if (roleError || !role) return NextResponse.json({ error: 'Selected role does not exist.' }, { status: 400 });
 
-      const { data: invited, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, { data: { full_name: fullName } });
-      if (inviteError) throw inviteError;
-      const newUser = invited.user;
-      if (!newUser) throw new Error('Supabase did not return the invited user.');
+      // Provision directly with a generated temporary password; no email provider is required.
+      const temporaryPassword = randomBytes(18).toString('base64url');
+      const { data: created, error: createError } = await supabaseAdmin.auth.admin.createUser({
+        email,
+        password: temporaryPassword,
+        email_confirm: true,
+        user_metadata: { full_name: fullName },
+      });
+      if (createError) throw createError;
+      const newUser = created.user;
+      if (!newUser) throw new Error('Supabase did not return the created user.');
       const { error: metadataError } = await supabaseAdmin.auth.admin.updateUserById(newUser.id, {
-        app_metadata: { ...(newUser.app_metadata || {}), role: 'admin' },
+        app_metadata: { ...(newUser.app_metadata || {}), role: 'admin', must_change_password: true },
       });
       if (metadataError) {
         await supabaseAdmin.auth.admin.deleteUser(newUser.id);
@@ -137,7 +145,7 @@ export async function POST(request) {
         throw accessInsert.error || roleInsert.error;
       }
       await logAdminAction({ action: 'USER_INVITED', entityType: 'auth_user', entityId: newUser.id, actor, details: { email, role_id: roleId } });
-      return NextResponse.json({ user: { id: newUser.id, email, full_name: fullName } }, { status: 201 });
+      return NextResponse.json({ user: { id: newUser.id, email, full_name: fullName }, temporary_password: temporaryPassword }, { status: 201 });
     }
 
     return NextResponse.json({ error: 'Unsupported action.' }, { status: 400 });
@@ -148,7 +156,7 @@ export async function POST(request) {
 }
 
 export async function PATCH(request) {
-  const auth = await requireSuperAdmin(request);
+  const auth = await requireAccessManager(request, 'manage');
   if (auth.response) return auth.response;
   const actor = auth.user;
   let body;
@@ -226,7 +234,7 @@ export async function PATCH(request) {
 }
 
 export async function DELETE(request) {
-  const auth = await requireSuperAdmin(request);
+  const auth = await requireAccessManager(request, 'manage');
   if (auth.response) return auth.response;
   const actor = auth.user;
   const { searchParams } = new URL(request.url);

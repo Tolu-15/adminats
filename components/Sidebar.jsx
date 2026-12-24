@@ -105,7 +105,7 @@ export default function Sidebar({ onNavigate }) {
           </nav>
         </>}
 
-        {(allowed('audit_logs') || allowed('trash') || allowed('user_management')) && <>
+        {(allowed('audit_logs') || allowed('trash') || access?.superadmin) && <>
           <div className="sidebar-section-label">System & Security</div>
           <nav className="sidebar-nav">
             {access?.superadmin && <NavItem href="/admin/access" icon={<UsersIcon />} label="User Management" active={pathname.startsWith('/admin/access')} onClick={handleNavClick} />}
